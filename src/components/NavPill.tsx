@@ -182,8 +182,8 @@ export interface NavPillProps {
 export function NavPill({ activeTab, homePrefix = '', onNavigateRoute }: NavPillProps) {
   const isDark = useSyncExternalStore(
     subscribeTheme,
-    () => document.documentElement.dataset.theme === 'dark',
-    () => false
+    () => document.documentElement.dataset.theme !== 'light',
+    () => true
   );
   const isMusicPlaying = useSyncExternalStore(
     subscribeMusic,

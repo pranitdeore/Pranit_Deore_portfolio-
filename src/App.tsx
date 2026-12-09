@@ -232,11 +232,12 @@ export default function App() {
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('portfolio-theme');
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        document.documentElement.dataset.theme = savedTheme;
-      }
+      const initialTheme =
+        savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : 'dark';
+      document.documentElement.dataset.theme = initialTheme;
+      window.dispatchEvent(new Event('portfolio-theme'));
     } catch {
-      // ignore storage errors
+      document.documentElement.dataset.theme = 'dark';
     }
   }, []);
 

@@ -209,20 +209,27 @@ function PortraitJourney() {
     let disposed = false;
 
     const applyTransform = () => {
-      const sx = scaleX + (1 - scaleX) * progress;
-      const sy = scaleY + (1 - scaleY) * progress;
-      const eased = progress * progress * (3 - 2 * progress);
-      cardEl.style.transform = `perspective(1200px) translate(${offsetX * (1 - progress)}px, ${offsetY * (1 - progress)}px) scale(${sx}, ${sy}) rotateY(${180 * eased}deg)`;
-      cardEl.style.borderRadius = `${radiusStart + (radiusEnd - radiusStart) * progress}px`;
-      cardEl.style.willChange = progress > 0 && progress < 1 ? 'transform' : 'auto';
-      aboutSection.classList.toggle('portrait-motion-active', targetProgress > 0 || progress > 0);
+      const eased =
+        progress < 0.5
+          ? 4 * progress * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      const sx = scaleX + (1 - scaleX) * eased;
+      const sy = scaleY + (1 - scaleY) * eased;
+      const arcLift = Math.sin(progress * Math.PI) * 36;
+      cardEl.style.transform = `perspective(1400px) translate3d(${(offsetX * (1 - eased)).toFixed(2)}px, ${(offsetY * (1 - eased)).toFixed(2)}px, ${arcLift.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)}) rotateY(${(180 * eased).toFixed(2)}deg)`;
+      cardEl.style.borderRadius = `${(radiusStart + (radiusEnd - radiusStart) * eased).toFixed(2)}px`;
+      cardEl.style.willChange = 'transform';
+      aboutSection.classList.toggle(
+        'portrait-motion-active',
+        targetProgress > 0 || progress > 0.0005
+      );
     };
 
     const tick = (now: number) => {
       const dt = lastTime ? Math.min(now - lastTime, 64) : 16.67;
       lastTime = now;
       progress +=
-        (targetProgress - progress) * (1 - Math.exp(-dt / (coarseQuery.matches ? 100 : 65)));
+        (targetProgress - progress) * (1 - Math.exp(-dt / (coarseQuery.matches ? 155 : 130)));
       const settled = Math.abs(targetProgress - progress) < 1e-4;
       if (settled) progress = targetProgress;
       applyTransform();
@@ -1066,6 +1073,13 @@ function PendulumHero() {
     let isVisible = true;
     let rafId = 0;
     let disposed = false;
+    let exitProgress = 0;
+    let targetExit = 0;
+
+    const updateExitTarget = () => {
+      const scrollDistance = Math.max(1, height * 0.85);
+      targetExit = Math.max(0, Math.min(1, window.scrollY / scrollDistance));
+    };
 
     const applyGeometry = (theta: number) => {
       const geo = computePendulumGeometry(width, height, theta);
@@ -1090,6 +1104,9 @@ function PendulumHero() {
         const geo = computePendulumGeometry(width, height, 0);
         angleRad = geo.maxAngle * Math.sin(phase);
       }
+      updateExitTarget();
+      exitProgress = targetExit;
+      stageEl.style.setProperty('--hero-exit', exitProgress.toFixed(4));
       applyGeometry(angleRad);
     };
 
@@ -1097,6 +1114,10 @@ function PendulumHero() {
       if (disposed) return;
       const dt = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.05) : 1 / 60;
       lastFrameTime = now;
+
+      exitProgress += (targetExit - exitProgress) * (1 - Math.exp(-dt / 0.12));
+      if (Math.abs(targetExit - exitProgress) < 1e-4) exitProgress = targetExit;
+      stageEl.style.setProperty('--hero-exit', exitProgress.toFixed(4));
 
       const geo = computePendulumGeometry(width, height, angleRad);
 
@@ -1196,16 +1217,20 @@ function PendulumHero() {
     const ro = new ResizeObserver(measure);
     ro.observe(stageEl);
 
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-      if (isVisible) {
-        startLoop();
-      } else {
-        stopLoop();
-      }
-    });
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: '240px 0px' }
+    );
     io.observe(stageEl);
 
+    window.addEventListener('scroll', updateExitTarget, { passive: true });
     badgeEl.addEventListener('pointerdown', onPointerDown);
     badgeEl.addEventListener('pointermove', onPointerMove);
     badgeEl.addEventListener('pointerup', releaseDrag);
@@ -1220,6 +1245,7 @@ function PendulumHero() {
       stopLoop();
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener('scroll', updateExitTarget);
       badgeEl.removeEventListener('pointerdown', onPointerDown);
       badgeEl.removeEventListener('pointermove', onPointerMove);
       badgeEl.removeEventListener('pointerup', releaseDrag);

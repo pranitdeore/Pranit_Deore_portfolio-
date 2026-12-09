@@ -218,6 +218,21 @@ h3,
   z-index: 20;
 }
 
+.about-section .portrait-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.about-section .portrait-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+.about-section .portrait-face-back {
+  transform: rotateY(180deg) translateZ(1px);
+}
+
 .portrait-motion-active .hero-portrait-clone {
   background: 0 0;
 }
@@ -237,6 +252,19 @@ h3,
   transform: translateX(-50%);
   height: 100%;
   overflow: hidden;
+}
+
+.hero-pendulum-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(96px, 18svh, 190px);
+  background: linear-gradient(to bottom, transparent 0%, var(--sc-canvas) 100%);
+  opacity: calc(var(--hero-exit, 0) * 0.92);
+  pointer-events: none;
+  z-index: 15;
 }
 
 .hero-layer {
@@ -280,7 +308,8 @@ h3,
   --hero-layer-ink: #141414;
   --hero-layer-surface: #e3e2dd;
   z-index: 2;
-  will-change: clip-path;
+  opacity: calc(1 - var(--hero-exit, 0) * 0.72);
+  will-change: clip-path, opacity;
 }
 
 .hero-layer--light::after {
@@ -330,8 +359,9 @@ h3,
   height: 0;
   transform-origin: 0 0;
   z-index: 12;
+  opacity: calc(1 - var(--hero-exit, 0) * 0.55);
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
 }
 
 .pendulum-cord {
