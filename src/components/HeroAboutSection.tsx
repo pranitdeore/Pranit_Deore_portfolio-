@@ -336,10 +336,10 @@ function PortraitJourney() {
         <div ref={cardRef} className="portrait-card">
           <div className="portrait-face portrait-face-front">
             <img
-              src="/assets/aistudio/phto_of_self_cd95d853.jpeg"
+              src="/hero-portrait.jpg"
               alt=""
-              width={757}
-              height={1600}
+              width={768}
+              height={1024}
             />
           </div>
           <div className="portrait-face portrait-face-back">
@@ -870,10 +870,10 @@ function HeroLayerContent({
         tabIndex={isLight ? undefined : -1}
       >
         <img
-          src="/assets/aistudio/phto_of_self_cd95d853.jpeg"
-          alt={isLight ? 'Pranit Sandeep Deore in black and white' : ''}
-          width={757}
-          height={1600}
+          src="/hero-portrait.jpg"
+          alt={isLight ? 'Pranit Sandeep Deore portrait in black suit' : ''}
+          width={768}
+          height={1024}
         />
       </a>
       <div className="hero-heading-composition">
@@ -1331,7 +1331,7 @@ export function HeroAboutSection() {
               <strong>machine learning</strong>
             </TextHighlight>
             ,{' '}
-            <TextHighlight delay={0.12}>
+            <TextHighlight delay={0.28}>
               <strong>data analytics</strong>
             </TextHighlight>
             , AI, and IoT systems using Python, SQL, Pandas, NumPy, and Scikit-learn.

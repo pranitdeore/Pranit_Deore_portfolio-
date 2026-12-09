@@ -16,7 +16,7 @@ export function TextHighlight({
   children,
   className,
   delay = 0,
-  duration = 0.6,
+  duration = 1.5,
   color = "#fde047",
 }: TextHighlightProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -46,7 +46,7 @@ export function TextHighlight({
     const onScroll = () => {
       const currentY = window.scrollY;
       const delta = currentY - lastScrollY;
-      if (Math.abs(delta) < 2) return;
+      if (Math.abs(delta) < 0.5) return;
 
       if (delta > 0) {
         setVisible(isElementInView());
@@ -85,7 +85,7 @@ export function TextHighlight({
         transition={{
           duration,
           delay: visible ? delay : 0,
-          ease: [0.16, 1, 0.3, 1],
+          ease: [0.22, 1, 0.36, 1],
         }}
         style={{
           backgroundColor: color,

@@ -125,6 +125,131 @@ function SectionFadeObserver() {
   return null;
 }
 
+function SmoothSlowScroll() {
+  useEffect(() => {
+    const WHEEL_SPEED = 0.52;
+    let currentY = window.scrollY;
+    let targetY = window.scrollY;
+    let rafId = 0;
+    let lastTime = 0;
+
+    const getMaxScroll = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const hasScrollableParent = (node: EventTarget | null) => {
+      let el = node instanceof HTMLElement ? node : null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        if (el.tagName === 'DIALOG' && (el as HTMLDialogElement).open) {
+          return true;
+        }
+        const style = getComputedStyle(el);
+        const overflowY = style.overflowY;
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll') &&
+          el.scrollHeight > el.clientHeight
+        ) {
+          return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    };
+
+    const tick = (now: number) => {
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+      lastTime = now;
+
+      currentY += (targetY - currentY) * (1 - Math.exp(-dt / 0.16));
+      if (Math.abs(targetY - currentY) < 0.5) {
+        currentY = targetY;
+        window.scrollTo({ top: currentY, behavior: 'instant' as ScrollBehavior });
+        rafId = 0;
+        lastTime = 0;
+        return;
+      }
+
+      window.scrollTo({ top: currentY, behavior: 'instant' as ScrollBehavior });
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      if (document.body.style.overflow === 'hidden') return;
+      if (hasScrollableParent(e.target)) return;
+
+      e.preventDefault();
+
+      let deltaY = e.deltaY;
+      if (e.deltaMode === 1) deltaY *= 16;
+      else if (e.deltaMode === 2) deltaY *= window.innerHeight;
+
+      if (!rafId) {
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
+
+      targetY = Math.max(0, Math.min(getMaxScroll(), targetY + deltaY * WHEEL_SPEED));
+
+      if (!rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const cancelSmoothLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        lastTime = 0;
+      }
+      currentY = window.scrollY;
+      targetY = currentY;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'PageUp' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        cancelSmoothLoop();
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.clientX >= document.documentElement.clientWidth) {
+        cancelSmoothLoop();
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('a[href*="#"]')) {
+        cancelSmoothLoop();
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyDown, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    document.addEventListener('click', onClick, { capture: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('click', onClick, { capture: true });
+    };
+  }, []);
+
+  return null;
+}
+
 function SubpageView({
   route,
   onNavigateRoute,
@@ -356,6 +481,7 @@ export default function App() {
       </main>
       <FooterSection onNavigateRoute={navigateRoute} />
       <SectionFadeObserver />
+      <SmoothSlowScroll />
     </div>
   );
 }
