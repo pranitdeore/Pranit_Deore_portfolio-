@@ -117,7 +117,7 @@ export function ContactSection() {
               <input
                 id="inquiry-name"
                 name="name"
-                placeholder="What should I call you?"
+                placeholder="How may I address you?"
                 autoComplete="name"
                 required
               />

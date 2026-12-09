@@ -53,7 +53,7 @@ const SKILL_GROUPS: SkillGroup[] = [
       'Salesforce Certified Agentforce Specialist',
       'Python & ML Intern — R3 Systems India',
       'Data Analytics Simulation — Deloitte',
-      'Core Team — Kumbh Mela Nashik Innovation',
+      'Core Team Member — Kumbh Mela Nashik Innovation',
       '1st Year PBL Prize Winner',
       '3× Smart India Hackathon (SIH)',
     ],
