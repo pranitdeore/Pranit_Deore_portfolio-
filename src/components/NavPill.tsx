@@ -57,9 +57,13 @@ function getSharedAudio(): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
   if (sharedAudio) return sharedAudio;
 
-  const audio = new Audio(MUSIC_SRC);
-  audio.preload = 'metadata';
+  const audio = document.createElement('audio');
+  audio.src = MUSIC_SRC;
+  audio.preload = 'auto';
+  audio.setAttribute('playsinline', '');
+  audio.style.display = 'none';
   audio.volume = MUSIC_MAX_VOLUME;
+  document.body.appendChild(audio);
 
   audio.addEventListener('volumechange', () => {
     if (audio.volume > MUSIC_MAX_VOLUME) {
@@ -67,25 +71,35 @@ function getSharedAudio(): HTMLAudioElement | null {
     }
   });
 
-  const ensureStartPosition = () => {
-    const seekTo = getLoopSeekTime(audio.currentTime);
-    if (pendingInitialSeek || seekTo !== null) {
-      pendingInitialSeek = false;
-      try {
-        audio.currentTime = MUSIC_LOOP_START_SEC;
-      } catch {
-        // ignore seek error if not yet seekable
+  const applyInitialSeek = () => {
+    if (!pendingInitialSeek || audio.readyState < 1) return;
+    try {
+      audio.currentTime = MUSIC_LOOP_START_SEC;
+      if (Math.abs(audio.currentTime - MUSIC_LOOP_START_SEC) < 1.5) {
+        pendingInitialSeek = false;
+        audio.muted = false;
       }
+    } catch {
+      // wait for canplay/seeked
     }
   };
 
-  audio.addEventListener('loadedmetadata', ensureStartPosition);
-  audio.addEventListener('canplay', () => {
-    if (pendingInitialSeek) ensureStartPosition();
+  audio.addEventListener('loadedmetadata', applyInitialSeek);
+  audio.addEventListener('loadeddata', applyInitialSeek);
+  audio.addEventListener('canplay', applyInitialSeek);
+  audio.addEventListener('seeked', () => {
+    if (pendingInitialSeek && audio.currentTime >= MUSIC_LOOP_START_SEC - 0.5) {
+      pendingInitialSeek = false;
+    }
+    audio.muted = false;
   });
 
   audio.addEventListener('timeupdate', () => {
-    if (!audio.paused && audio.currentTime >= MUSIC_LOOP_END_SEC) {
+    if (pendingInitialSeek) {
+      applyInitialSeek();
+      return;
+    }
+    if (!audio.paused && getLoopSeekTime(audio.currentTime) !== null) {
       audio.currentTime = MUSIC_LOOP_START_SEC;
     }
   });
@@ -107,9 +121,18 @@ function getSharedAudio(): HTMLAudioElement | null {
 
   audio.addEventListener('pause', () => {
     musicPlaying = false;
+    audio.muted = false;
     notifyMusicListeners();
   });
 
+  audio.addEventListener('error', () => {
+    musicPlaying = false;
+    pendingInitialSeek = false;
+    audio.muted = false;
+    notifyMusicListeners();
+  });
+
+  audio.load();
   sharedAudio = audio;
   return audio;
 }
@@ -126,25 +149,42 @@ function toggleMusicPlayback() {
   if (!audio) return;
 
   if (!audio.paused) {
+    pendingInitialSeek = false;
+    audio.muted = false;
     audio.pause();
-    try {
-      audio.currentTime = MUSIC_LOOP_START_SEC;
-    } catch {
-      // ignore if metadata is not yet loaded
+    if (audio.readyState >= 1) {
+      try {
+        audio.currentTime = MUSIC_LOOP_START_SEC;
+      } catch {
+        // ignore if not seekable
+      }
     }
     return;
   }
 
   audio.volume = MUSIC_MAX_VOLUME;
   pendingInitialSeek = true;
-  try {
-    audio.currentTime = MUSIC_LOOP_START_SEC;
-  } catch {
-    // handled on loadedmetadata/canplay
+
+  if (audio.readyState >= 1) {
+    try {
+      audio.currentTime = MUSIC_LOOP_START_SEC;
+      if (Math.abs(audio.currentTime - MUSIC_LOOP_START_SEC) < 1.5) {
+        pendingInitialSeek = false;
+        audio.muted = false;
+      } else {
+        audio.muted = true;
+      }
+    } catch {
+      audio.muted = true;
+    }
+  } else {
+    audio.muted = true;
   }
 
   audio.play().catch(() => {
     musicPlaying = false;
+    pendingInitialSeek = false;
+    audio.muted = false;
     notifyMusicListeners();
   });
 }
@@ -199,6 +239,7 @@ export function NavPill({ activeTab, homePrefix = '', onNavigateRoute }: NavPill
   const wordmarkRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    getSharedAudio();
     return () => {
       timelineRef.current?.kill();
     };
@@ -425,6 +466,7 @@ export function NavPill({ activeTab, homePrefix = '', onNavigateRoute }: NavPill
           <div className="header-actions">
             <WaveButton
               iconOnly
+              type="button"
               className="icon-button theme-toggle music-toggle"
               onClick={toggleMusicPlayback}
               aria-label={isMusicPlaying ? 'Pause background music' : 'Play background music'}
