@@ -820,13 +820,13 @@ function PdLogoMark() {
   return (
     <svg
       className="pendulum-logo"
-      viewBox="0 0 100 104"
+      viewBox="0 0 100 100"
       fill="currentColor"
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M 24 14 L 62 14 C 84 14 93 26 93 42.5 C 93 59 84 71 62 71 L 50.5 71 L 58.8 57.5 L 62 57.5 C 74.5 57.5 79 51 79 42.5 C 79 34 74.5 28 62 28 L 14 28 Z" />
-      <path d="M 9.5 35.5 L 62.5 35.5 L 28.5 93.5 L 28.5 54.5 Z" />
+      <path d="M 49 20 L 59 20 L 43 67 C 40.5 74.5, 37 80, 31 80 L 22 80 L 38.5 32 C 41 24.5, 44.5 20, 49 20 Z" />
+      <path d="M 68 20 L 78.5 20 L 69.5 46 C 67 53.5, 64 58, 59 58 L 51 58 L 60 32 C 61.5 24.5, 64 20, 68 20 Z" />
     </svg>
   );
 }
